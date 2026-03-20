@@ -1,4 +1,4 @@
-/******************************************************************************
+﻿/******************************************************************************
 **
 ** Copyright (C) 2018 The Qt Company Ltd.
 ** Contact: https://www.qt.io/licensing/
@@ -27,9 +27,9 @@
 **
 ******************************************************************************/
 
-#include "qmqtttype.h"
+#include "qmqtttype.h" // 对应头文件，实现 QMqttStringPair 及相关文档
 
-QT_BEGIN_NAMESPACE
+QT_BEGIN_NAMESPACE // 进入 Qt 命名空间封装
 
 /*!
     \class QMqttStringPair
@@ -41,6 +41,10 @@ QT_BEGIN_NAMESPACE
     of the MQTT 5.0 standard.
 
     This data type is used to hold a name-value pair.
+
+    中文说明：
+    QMqttStringPair 可以把它理解为 MQTT 5 里的一个“字符串键值对”。
+    最常见的用途是承载 user properties，也就是用户自定义属性中的单个 name/value 项。
 */
 
 /*!
@@ -68,6 +72,11 @@ QT_BEGIN_NAMESPACE
     \sa QMqttAuthenticationProperties, QMqttConnectionProperties,
     QMqttLastWillProperties, QMqttPublishProperties, QMqttSubscriptionProperties,
     QMqttUnsubscriptionProperties, QMqttSubscription
+
+    中文说明：
+    QMqttUserProperties 本质上是一个 QMqttStringPair 列表。
+    你可以把它想成“附加在 MQTT 报文上的一组自定义键值对”。
+    它不属于消息正文 payload，而是协议层的额外元数据。
 */
 
 /*!
@@ -76,6 +85,10 @@ QT_BEGIN_NAMESPACE
     \since 5.12
 
     \brief Contains miscellaneous identifiers used throughout the Qt MQTT module.
+
+    中文说明：
+    QMqtt 命名空间里放的是 QtMqtt 模块里复用的基础类型和枚举，
+    例如 PayloadFormatIndicator、MessageStatus、ReasonCode 等。
 */
 
 /*!
@@ -90,6 +103,11 @@ QT_BEGIN_NAMESPACE
     \value UTF8Encoded
            The payload of the message is formatted as UTF-8 Encoded
            Character Data.
+
+    中文说明：
+    这个枚举用于告诉接收方“payload 里面装的是什么格式的数据”。
+    如果是 UTF8Encoded，表示消息体可以按 UTF-8 文本来解释；
+    如果是 Unspecified，则通常只能把它当作原始字节流看待。
 */
 
 /*!
@@ -116,6 +134,11 @@ QT_BEGIN_NAMESPACE
     \value Completed
            A message has been completed. This applies to QoS 2 and states
            that the message handling has been finished from the client side.
+
+    中文说明：
+    这是消息状态枚举，主要用于描述 QoS 1 和 QoS 2 下消息传输走到了哪一步。
+    QoS 0 没有确认握手，所以通常不会经历完整的状态流转。
+    对新手来说，可以把它理解为“协议层进度条”。
 */
 
 /*!
@@ -379,107 +402,134 @@ QT_BEGIN_NAMESPACE
         \li X
         \li
     \endtable
+
+    中文说明：
+    ReasonCode 是 MQTT 5 中非常关键的一组“结果码/原因码”。
+    它不仅能表示成功和失败，还能更细致地告诉你：
+    是权限问题、主题名问题、配额问题，还是服务端根本不支持某个能力。
+    另外，同一个数值在不同报文上下文里可能有不同解释，
+    例如数值 0 既可能表示 Success，也可能在订阅结果中表示授予 QoS 0。
 */
 
-class QMqttStringPairData : public QSharedData
+class QMqttStringPairData : public QSharedData // 真实数据存储体，配合 QSharedDataPointer 实现隐式共享
 {
 public:
-    QMqttStringPairData() = default;
-    QMqttStringPairData(const QString &name, const QString &value);
+    QMqttStringPairData() = default; // 默认构造，name 和 value 都为空字符串
+    QMqttStringPairData(const QString &name, const QString &value); // 用指定内容初始化共享数据
 
-    bool operator==(const QMqttStringPairData &rhs) const;
-    QString m_name;
-    QString m_value;
+    bool operator==(const QMqttStringPairData &rhs) const; // 比较两个共享数据对象中的字段是否相等
+    QString m_name; // 键名
+    QString m_value; // 键值
 };
 
 QMqttStringPairData::QMqttStringPairData(const QString &name, const QString &value)
-    : m_name(name)
-    , m_value(value)
+    : m_name(name) // 初始化 name
+    , m_value(value) // 初始化 value
 {
 }
 
 bool QMqttStringPairData::operator==(const QMqttStringPairData &rhs) const
 {
-    return m_name == rhs.m_name && m_value == rhs.m_value;
+    return m_name == rhs.m_name && m_value == rhs.m_value; // 两个字段都相同才认为两个键值对数据相等
 }
 
 QMqttStringPair::QMqttStringPair()
-    : data(new QMqttStringPairData)
+    : data(new QMqttStringPairData) // 为默认对象分配一个空的共享数据块
 {
 
 }
 
 QMqttStringPair::QMqttStringPair(const QString &name, const QString &value)
-    : data(new QMqttStringPairData(name, value))
+    : data(new QMqttStringPairData(name, value)) // 直接构造一个带初始 name/value 的共享数据块
 {
 }
 
-QMqttStringPair::QMqttStringPair(const QMqttStringPair &) = default;
+QMqttStringPair::QMqttStringPair(const QMqttStringPair &) = default; // 拷贝时共享底层数据，按 Qt 隐式共享规则工作
 
-QMqttStringPair::~QMqttStringPair() = default;
+QMqttStringPair::~QMqttStringPair() = default; // 释放当前对象持有的数据引用
 
 /*!
     Returns the name of the string pair.
+
+    中文说明：
+    这是一个简单的 getter，返回当前键值对中的 name 部分。
 */
 QString QMqttStringPair::name() const
 {
-    return data->m_name;
+    return data->m_name; // 从共享数据中读取 name
 }
 
 /*!
     Sets the name to \a n.
+
+    中文说明：
+    修改键值对中的 name。如果该对象和别的实例共享数据，
+    Qt 会在这里自动执行“写时复制”，避免互相影响。
 */
 void QMqttStringPair::setName(const QString &n)
 {
-    data->m_name = n;
+    data->m_name = n; // 写入新的 name
 }
 
 /*!
     Returns the value of the string pair.
+
+    中文说明：
+    这是另一个 getter，返回当前键值对中的 value 部分。
 */
 QString QMqttStringPair::value() const
 {
-    return data->m_value;
+    return data->m_value; // 从共享数据中读取 value
 }
 
 /*!
     Sets the value to \a v.
+
+    中文说明：
+    修改键值对中的 value，底层同样依赖 QSharedDataPointer 处理写时复制。
 */
 void QMqttStringPair::setValue(const QString &v)
 {
-    data->m_value = v;
+    data->m_value = v; // 写入新的 value
 }
 
 /*!
     Returns \c true if this instance matches \a other.
+
+    中文说明：
+    这里比较的是“内容是否相等”，而不是“是否指向同一块内存”。
+    也就是说，只要 name 和 value 一样，就返回 true。
 */
 bool QMqttStringPair::operator==(const QMqttStringPair &other) const
 {
-    return *data.constData() == *other.data.constData();
+    return *data.constData() == *other.data.constData(); // 委托给共享数据对象做字段级比较
 }
 
 /*!
     Returns \c true if this instance does not match \a other.
+
+    中文说明：
+    这是 != 运算符，直接基于 == 的结果取反，避免重复实现一套比较逻辑。
 */
 bool QMqttStringPair::operator!=(const QMqttStringPair &other) const
 {
-    return !operator==(other);
+    return !operator==(other); // 与 == 保持严格互补
 }
 
 QMqttStringPair &QMqttStringPair::operator=(const QMqttStringPair &rhs)
 {
-    if (this != &rhs)
-        data.operator=(rhs.data);
-    return *this;
+    if (this != &rhs) // 先排除自赋值，避免做无意义操作
+        data.operator=(rhs.data); // 共享对方的数据指针，仍然是隐式共享语义
+    return *this; // 返回自身，支持链式赋值
 }
 
 #ifndef QT_NO_DEBUG_STREAM
 QDebug operator<<(QDebug d, const QMqttStringPair &s)
 {
-    QDebugStateSaver saver(d);
-    d.nospace() << "QMqttStringPair(" << s.name() << " : " << s.value() << ')';
-    return d;
+    QDebugStateSaver saver(d); // 保存 QDebug 原始格式状态，防止污染调用方的输出设置
+    d.nospace() << "QMqttStringPair(" << s.name() << " : " << s.value() << ')'; // 输出形如 QMqttStringPair(key : value)
+    return d; // 返回调试流，保持 QDebug 链式调用习惯
 }
 #endif
 
-QT_END_NAMESPACE
+QT_END_NAMESPACE // 结束 Qt 命名空间封装
